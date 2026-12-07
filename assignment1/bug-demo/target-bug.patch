@@ -1,0 +1,5 @@
+--- correct/train.py
++++ deliberately-buggy/train.py
+@@
+-    return windows[:, :-1], windows[:, 1:]
++    return windows[:, :-1], windows[:, :-1]
