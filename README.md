@@ -65,10 +65,10 @@ validation loss by 0.1062 and BPB by 0.0439, or 3.26%. The BPB increase stayed
 between 2.91% and 3.46% across the three runs. This makes the result much more
 convincing than a single lucky or unlucky run.
 
-The comparison plot below uses Baseline for the RoPE model and Modification for
-the NoPE model.
+This plot shows the complete seed 67 runs. Baseline is the RoPE model and
+Modification is the NoPE model.
 
-![RoPE baseline compared with the NoPE modification](report-assets/comparisonAblation1.png)
+![RoPE baseline compared with the NoPE modification](report-assets/comparison-nope.png)
 
 In plain terms, the NoPE models made more mistakes on text they had not trained
 on. They finished faster in all three pairs, probably because they skipped the
