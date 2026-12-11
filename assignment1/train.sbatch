@@ -11,6 +11,7 @@
 #SBATCH --output=logs/%x-%j.out
 #SBATCH --error=logs/%x-%j.err
 
+
 # Submit from practicals/. Use the course account on the general GPU queue.
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
