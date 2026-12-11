@@ -1,14 +1,13 @@
-# Fundamentals of LLMs — Assignment 1
+# Fundamentals of LLMs  Assignment 1
 
 This repository contains my Assignment 1 submission for the Fundamentals of
-Large Language Models course. I implemented and trained a small GPT-style
-language model, then removed its positional encoding to see how much that part
-actually helped.
+Large Language Models course. I implemented and trained a small
+language model, then removed its positional encoding to see the difference on performance.
 
 The main experiment compares a baseline with rotary positional embeddings
 (RoPE) against a model without positional embeddings (NoPE). I repeated both
 models with three random seeds. In every comparison, only the position setting
-changes; the data, tokenizer, architecture and training budget stay the same.
+changes, while the data, tokenizer, architecture and training budget stay the same.
 
 ## Repository contents
 
@@ -21,9 +20,8 @@ changes; the data, tokenizer, architecture and training budget stay the same.
 - `assignment1/train.sbatch` runs final training on the GSC cluster.
 - `a1-nope-receipt.json` pins the exact submitted RoPE and NoPE models.
 
-The training data and model checkpoints are intentionally not stored in this
-GitHub repository because they are large. The submitted checkpoints, tokenizer,
-settings, logs and saved source are available from the Hugging Face repository
+The submitted checkpoints, tokenizer,
+settings, logs and saved source are available at the Hugging Face repository
 linked below.
 
 ## Models
@@ -47,15 +45,13 @@ where a token sits in the sequence.
 
 Lower values are better for both metrics below. Validation loss is the average
 next-token prediction error. Bits per byte (BPB) measures how efficiently the
-model predicts the original text and is less dependent on how the tokenizer
+model predicts the original text indedependently from how the tokenizer
 splits text into tokens.
 
 ### Main result: RoPE versus NoPE
 
-I ran both models three times, using seeds 67, 68 and 69. Comparing matching
-seeds is important because both models then start from the same random seed.
-The table includes every pair and the mean, rather than reporting only the best
-run.
+I ran both models three times, using seeds 67, 68 and 69. 
+The table includes every pair and the mean.
 
 | Seed | RoPE loss | NoPE loss | RoPE BPB | NoPE BPB | BPB increase without RoPE |
 |---:|---:|---:|---:|---:|---:|
@@ -111,7 +107,7 @@ This is a 90/10 split, with no document overlap between the two sides.
 The relatively large validation set gives a stable comparison across many kinds
 of text, although it makes each evaluation slower. The 4,096-token byte-level
 BPE tokenizer was trained only on training data, using a reproducibly selected
-32 MiB subset containing 11,186 documents.
+subset containing 11,186 documents.
 
 ## Tests and bug demonstration
 
@@ -140,7 +136,7 @@ The tests are deliberately small, and each one has a clear job:
   `tokens[:, :-1]`. That made the target `[4, 7, 2, 9]`, so the model was taught
   to copy the current token instead of predict the next one. Because the test
   writes out the expected values directly, it immediately caught this
-  one-position shift bug. After I restored `tokens[:, 1:]`, the test passed.
+  one position shift bug. After I restored `tokens[:, 1:]`, the test passed.
 
 The failing and passing outputs, together with the code change, are shown in
 `assignment1/tests/test_student.ipynb`.
@@ -161,9 +157,6 @@ python -m pip install torch
 python -m pip install -r assignment1/code/requirements.txt
 ```
 
-PyTorch may require a different installation command for a CUDA GPU. In that
-case, use the command recommended for your system on the
-[PyTorch website](https://pytorch.org/get-started/locally/).
 
 ## Prepare the data
 
