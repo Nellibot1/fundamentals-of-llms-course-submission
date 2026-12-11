@@ -1,5 +1,6 @@
 """Small decoder: pre-RMSNorm, optional RoPE, SwiGLU and causal attention.
 
+
 An educational PyTorch implementation, inspired by Karpathy's micro/nanoGPT and
 CS336's component-based approach; not compatible with pretrained model weights.
 """
