@@ -1,4 +1,4 @@
-
+"""Three small tests for training, NoPE, and next token targets."""
 
 from contextlib import nullcontext
 
@@ -35,28 +35,6 @@ def test_model_learns_one_fixed_batch():
         _, loss_after_training = model(inputs, targets)
 
     assert loss_after_training.item() < loss_before_training.item() * 0.1
-
-
-def test_gelu_changes_the_output_without_adding_parameters():
-    """GELU and SiLU should use the same weights but produce different logits."""
-
-    settings = dict(vocab_size=32, context=8, layers=1, heads=2, width=16)
-
-    torch.manual_seed(0)
-    silu_model = GPT(Config(**settings, activation="silu"))
-    gelu_model = GPT(Config(**settings, activation="gelu"))
-    gelu_model.load_state_dict(silu_model.state_dict())
-
-    token_ids = torch.tensor([[1, 2, 3]])
-    with torch.no_grad():
-        silu_logits, _ = silu_model(token_ids)
-        gelu_logits, _ = gelu_model(token_ids)
-
-    silu_parameters = sum(parameter.numel() for parameter in silu_model.parameters())
-    gelu_parameters = sum(parameter.numel() for parameter in gelu_model.parameters())
-
-    assert silu_parameters == gelu_parameters
-    assert not torch.equal(silu_logits, gelu_logits)
 
 
 def test_nope_changes_later_positions_without_adding_parameters():

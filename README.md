@@ -111,32 +111,34 @@ subset containing 11,186 documents.
 
 ## Tests and bug demonstration
 
-The tests are deliberately small, and each one has a clear job:
+I wrote three small tests. The first one checks whether the model can learn. I
+give a tiny model the same two sequences one hundred times. Since it sees the
+same examples again and again, it should be able to memorize them. I check that
+the final loss is less than one tenth of the loss at the start. If the loss does
+not go down, the gradients or the optimizer update may not be working. This
+test shows that learning happens, but it does not prove that every part of the
+model is correct.
 
-- **Can the model actually learn?** A tiny model sees the same two sequences
-  100 times, so it should be able to memorize them. The test checks that the
-  final loss is less than 10% of the starting loss. To make this test fail, I
-  could remove `loss.backward()` or `optimizer.step()` from `train_step`. In
-  either case the weights would not update, so the loss would not fall far
-  enough. This is why the test catches a broken training update.
+The second test checks whether the NoPE option is actually used. I create one
+RoPE model and one NoPE model, then give them exactly the same weights. They
+must also have the same number of parameters because NoPE does not add a new
+layer. At the first token, both models should give the same result because the
+RoPE angle at position zero is zero. With several tokens, their results should
+be different because only the RoPE model rotates its queries and keys. If the
+longer outputs are still the same, the NoPE setting is probably being ignored.
 
-- **Is the NoPE setting really used?** The test builds one RoPE model and one
-  NoPE model, then copies the same weights into both. At position zero their
-  outputs must match because RoPE applies a zero-angle rotation there. On a
-  longer sequence their outputs must differ because only one model should apply
-  RoPE. To make this test fail, I could remove the
-  `if self.position_encoding == "rope"` check and always apply RoPE. The two
-  models would then behave identically on the longer sequence, so the assertion
-  that their outputs differ would fail. Adding learned position embeddings to
-  only one model would also fail the parameter-count check.
+The third test checks the training targets. A language model should predict the
+token that comes next. For the sequence `[4, 7, 2, 9, 3]`, the input should be
+`[4, 7, 2, 9]` and the targets should be `[7, 2, 9, 3]`. The test writes these
+values out directly, so it can find a wrong slice or targets that simply copy
+the inputs.
 
-- **Is every target the next token?** For the sequence `[4, 7, 2, 9, 3]`, the
-  correct input is `[4, 7, 2, 9]` and the correct target is `[7, 2, 9, 3]`. For
-  the bug demonstration, I changed the target slice from `tokens[:, 1:]` to
-  `tokens[:, :-1]`. That made the target `[4, 7, 2, 9]`, so the model was taught
-  to copy the current token instead of predict the next one. Because the test
-  writes out the expected values directly, it immediately caught this
-  one position shift bug. After I restored `tokens[:, 1:]`, the test passed.
+For the bug demonstration, I temporarily changed the target slice from
+`tokens[:, 1:]` to `tokens[:, :-1]`. This made the model learn that `4` should
+predict `4`, even though the next token is `7`. The target test failed and
+showed the mistake. I restored `tokens[:, 1:]`, which starts the targets one
+position later, and the test passed. The submitted code contains this correct
+version, so the temporary bug is no longer present.
 
 The failing and passing outputs, together with the code change, are shown in
 `assignment1/tests/test_student.ipynb`.
