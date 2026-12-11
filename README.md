@@ -1,4 +1,4 @@
-# Fundamentals of LLMs  Assignment 1
+# Fundamentals of LLMs Assignment 1
 
 This repository contains my Assignment 1 submission for the Fundamentals of
 Large Language Models course. I implemented and trained a small
