@@ -1,4 +1,5 @@
 """Implement target construction and one optimizer update, then run the trainer."""
+
 import torch
 
 from helpers.infrastructure import parse_args, run_training
