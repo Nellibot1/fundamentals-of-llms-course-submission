@@ -18,7 +18,7 @@ changes, while the data, tokenizer, architecture and training budget stay the sa
   demonstration.
 - `assignment1/prepare.sbatch` prepares the data and tokenizer on Slurm.
 - `assignment1/train.sbatch` runs final training on the GSC cluster.
-- `a1-nope-receipt.json` pins the exact submitted RoPE and NoPE models.
+- `a1-receipt.json` pins the exact submitted RoPE and NoPE models.
 
 The submitted checkpoints, tokenizer,
 settings, logs and saved source are available at the Hugging Face repository
@@ -226,4 +226,4 @@ and `variant/` directories in one public Hugging Face repository.
 - Repository: [Janniella/llm-assignment1-nope](https://huggingface.co/Janniella/llm-assignment1-nope)
 - Submitted revision: `9bde6319fbc8a8edfcabe49bb0e05db6df39681c`
 - [Exact Hugging Face commit](https://huggingface.co/Janniella/llm-assignment1-nope/commit/9bde6319fbc8a8edfcabe49bb0e05db6df39681c)
-- Upload receipt: [`a1-nope-receipt.json`](a1-nope-receipt.json)
+- Upload receipt: [`a1-receipt.json`](a1-receipt.json)
