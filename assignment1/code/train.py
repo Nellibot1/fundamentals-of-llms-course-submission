@@ -1,5 +1,4 @@
 """Implement target construction and one optimizer update, then run the trainer."""
-
 import torch
 
 from helpers.infrastructure import parse_args, run_training
@@ -11,6 +10,8 @@ def make_targets(windows):
     Return two integer tensors [B, T] on the same device, preserving the
     original token order. See assignment.md for the next-token objective.
     """
+
+    # Split the windows into inputs and targets, all but the last token are inputs, and all but the first token are targets
     return windows[:, :-1], windows[:, 1:]
 
 
@@ -25,34 +26,34 @@ def train_step(model, optimizer, x, y, precision_context):
     the total norm before clipping. The supplied caller sets the learning rate.
     precision_context is a context manager, including on CPU.
     """
-    # 1. Set training mode
+    # Set training mode
     model.train()
 
-    # 2. Clear gradients from previous step
+    # Clear gradients from previous step 
     optimizer.zero_grad(set_to_none=True)
 
-    # 3. Forward pass inside precision context
+    #Forward pass inside precision context, run the model the inputs and get loss
     with precision_context:
         _, loss = model(x, y)
 
-    # 4. Check for nonfinite loss
+    # if loss is nan or infinity raise error 
     if not torch.isfinite(loss).item():
         raise FloatingPointError("Loss is not finite")
 
-    # 5. Backpropagation
+    #Backpropagation, work out 
     loss.backward()
 
-    # 6. Clip gradient norm and reject nonfinite gradients
+    # Clip gradient norm and reject nonfinite gradients
     grad_norm = torch.nn.utils.clip_grad_norm_(
         model.parameters(),
         max_norm=1.0,
         error_if_nonfinite=True
     )
 
-    # 7. Update model parameters
+    # Update model parameters, using adamW changes weights using gradients 
     optimizer.step()
 
-    # 8. Return Python floats
+    # Return Python floats
     return float(loss.item()), float(grad_norm.item())
 
 

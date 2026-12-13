@@ -1,6 +1,5 @@
 """Small decoder: pre-RMSNorm, optional RoPE, SwiGLU and causal attention.
 
-
 An educational PyTorch implementation, inspired by Karpathy's micro/nanoGPT and
 CS336's component-based approach; not compatible with pretrained model weights.
 """
@@ -15,32 +14,32 @@ from components import RMSNorm, rotate
 
 
 
-@dataclass(frozen=True)
-class Config:
+@dataclass(frozen=True) 
+class Config: # initializes the configs of hyperparameters 
     vocab_size: int
     context: int = 128
-    layers: int = 4
-    heads: int = 4
+    layers: int = 4 #nr. of transformer blocks
+    heads: int = 4 # attention heads --> they work parallel, so more heads = more parallelism, but less capacity per head
     width: int = 128
-    activation: str = "silu"
+    activation: str = "silu" # in the feedforward network to learn non linear relationships smooths because it shrinks small negative numbers and fades negatuve numbers towards zero , big positive unchanged 
     position_encoding: str = "rope"
 
     def __post_init__(self):
-        if min(self.vocab_size, self.context, self.layers, self.heads, self.width) < 1:
+        if min(self.vocab_size, self.context, self.layers, self.heads, self.width) < 1: #schauen ob es negative ist,dann error
             raise ValueError("All model dimensions must be positive")
-        if self.width % self.heads or (self.width // self.heads) % 2:
+        if self.width % self.heads or (self.width // self.heads) % 2: # die Anzahl der Dimensionen pro Kopfs muss gerade sein 
             raise ValueError("width must divide into heads with even head dimensions for RoPE")
-        if self.activation not in ("silu", "gelu"):
+        if self.activation not in ("silu", "gelu"): # activation function
             raise ValueError("Supported activations: silu, gelu")
-        if self.position_encoding not in ("rope", "nope"):
+        if self.position_encoding not in ("rope", "nope"): # position encoding 
             raise ValueError("Supported position encodings: rope, nope")
 
-class Attention(nn.Module):
-    def __init__(self, config):
-        super().__init__()
-        self.heads = config.heads
-        self.position_encoding = config.position_encoding
-        self.qkv = nn.Linear(config.width, 3 * config.width, bias=False)
+class Attention(nn.Module): # Attention as a module so it can be used later in other classes, so token has info of other tokens so it can learn relationships between token, like how we read a book and need info from whole book  
+    def __init__(self, config): 
+        super().__init__() # intialises parent class 
+        self.heads = config.heads # nr of attention heads, 128/4 is 32 so nr per token per head 
+        self.position_encoding = config.position_encoding # positional encoding , rotarion of Q, K according to token position
+        self.qkv = nn.Linear(config.width, 3 * config.width, bias=False) # each token vector  times 3 so 384 features nr which is split into Q,K,V
         self.out = nn.Linear(config.width, config.width, bias=False)
 
 
@@ -57,13 +56,14 @@ class Attention(nn.Module):
         """ 
          
         batch_size, sequence_length, width = x.shape
-        head_count = self.heads
-        head_size = width // head_count
+        head_count = self.heads # anzahl der attention heads 4
+        head_size = width // head_count # 132 is width und 4 heads also 32 is head size 
 
         # 1. Project input into Q, K, V
         query, key, value = self.qkv(x).split(width, dim=-1)
 
-        # 2. Split into attention heads
+        # 2. Split into attention heads 
+        # changes shape of tensors without changing underlying values so 128 becomes, 4 heads of 32 each, so shape is [B, T, H, D] where H is head count and D is head size
         query = query.view(
             batch_size, sequence_length, head_count, head_size
         ).transpose(1, 2)
@@ -74,29 +74,34 @@ class Attention(nn.Module):
             batch_size, sequence_length, head_count, head_size
         ).transpose(1, 2)
 
-        # 3. Apply rotary positional embeddings for the RoPE variant. NoPE
-        # relies only on the causal mask for an implicit ordering signal.
-        if self.position_encoding == "rope":
+        # 3. Apply rotary positional embeddings for the RoPE variant. NoPE 
+        # relies only on the causal mask for an implicit ordering signal
+        # positional information is encoded in the attention scores, not the values, so we only rotate Q and K
+        
+        if self.position_encoding == "rope": # thepairs of cos and sin are used to rotate the query and key vectors according to their position in the sequence, which allows the model to capture relative positional information. The rotation is applied only to the first sequence_length elements of cos and sin, ensuring that the rotation is applied correctly for the current input sequence length.
             query = rotate(query, cos[:sequence_length], sin[:sequence_length])
             key = rotate(key, cos[:sequence_length], sin[:sequence_length])
 
-        # 4. Calculate scaled attention scores
+        # 4. Calculate scaled attention scores  , @ is matrix multipli , results combination of each query and key , dot products get calulated 
+        # the dot product is used to calculate simularity between q & k , dividing by square root so it snot that big 
         attention_scores = query @ key.transpose(-2, -1) / math.sqrt(head_size)
 
-        # 5. Apply causal mask
+        # 5. Apply causal mask, setting the attention of future tokens to negative infinity
+    
         causal_mask = torch.ones(
             sequence_length, sequence_length, dtype=torch.bool, device=x.device
-        ).triu(diagonal=1)
-
+        ).triu(diagonal=1) # only triangular part of matrix above diagonal 
+        # ensures that the model just attend itself and previous tokens not future tokens 
         attention_scores = attention_scores.masked_fill(causal_mask, float("-inf"))
 
-        # 6. Softmax in float32, then restore values' dtype
+        # 6. Softmax in float32, then restore values so they become normalized weights between 0 and 1 and sum to 1  
         attention_weights = attention_scores.float().softmax(dim=-1).to(value.dtype)
 
-        # 7. Calculate weighted sum of values
+        # 7. Calculate weighted sum of values, every token receives weighted combination of information from relevant tokens
         attention_output = attention_weights @ value
 
-        # 8. Merge heads and apply output projection
+        # 8. Merge heads and apply output projection , concatenation from the different heads and multpply by output weight matrix to get representation 
+       # transpose it to get original shape of (B,T,C) 
         attention_output = attention_output.transpose(1, 2).contiguous().view(
             batch_size, sequence_length, width
         )
@@ -122,13 +127,16 @@ class Block(nn.Module):
         Use self.activation to select silu (baseline) or gelu (easy variant).
         See assignment.md for the gated feed-forward equation.
         """
-        # 1. Attention with pre-normalization and residual
+        # Attention with pre-normalization and residual
+        # norm for consistent size 
+        # vector goes into attention layer and then added to original vector so it can learn relationships between tokens, added not newly created 
         x = x + self.attn(self.attn_norm(x), cos, sin)
 
-        # 2. Normalize before feed-forward network
+        #  Normalize before feed-forward network
         ffn_input = self.ffn_norm(x)
 
-        # 3. Select configured activation
+        # Select configured activation
+        # lets the model learn non linear relationships between tokens, silu is smooth because it shrinks small negative numbers and fades negative numbers towards zero, big positive unchanged
         if self.activation == "silu":
             activation_fn = F.silu
         elif self.activation == "gelu":
@@ -138,7 +146,7 @@ class Block(nn.Module):
                 f"Unsupported activation: {self.activation}"
             )
 
-        # 4. Gated feed-forward with residual
+        # Gated feed forward with residual
         x = x + self.down(
             activation_fn(self.gate(ffn_input)) * self.up(ffn_input)
         )
@@ -177,7 +185,7 @@ class GPT(nn.Module):
         The caller already shifts the targets; do not shift them again.
         """
 
-        # 1. Validate input dimensions
+        # Validate input dimensions, look if shape is correct
         if ids.ndim != 2:
             raise ValueError("ids must have shape [B, T]")
 
@@ -189,20 +197,20 @@ class GPT(nn.Module):
                 f"1..{self.config.context}"
             )
 
-        # 2. Embed token IDs
+        # Embed token IDs
         x = self.embedding(ids)
 
-        # 3. Apply all transformer blocks
+        #Apply all transformer blocks, attention and feedforward 
         for block in self.blocks:
             x = block(x, self.cos, self.sin)
 
-        # 4. Final RMSNorm
+        # Final RMSNorm, scaling to stabilize training 
         x = self.norm(x)
 
-        # 5. Project to vocabulary logits (weight tying)
+        # Project to vocabulary logits (weight tying), so the same weight matrix is used for both the input embedding and the output projection, which reduces the number of parameters and can improve generalization.
         logits = F.linear(x, self.embedding.weight)
 
-        # 6. Compute optional cross-entropy loss
+        # Compute optional cross-entropy loss
         loss = None
 
         if targets is not None:
