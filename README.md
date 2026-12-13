@@ -224,6 +224,6 @@ The seed-67 RoPE baseline and NoPE variant are stored in separate `baseline/`
 and `variant/` directories in one public Hugging Face repository.
 
 - Repository: [Janniella/llm-assignment1-nope](https://huggingface.co/Janniella/llm-assignment1-nope)
-- Submitted revision: `9bde6319fbc8a8edfcabe49bb0e05db6df39681c`
-- [Exact Hugging Face commit](https://huggingface.co/Janniella/llm-assignment1-nope/commit/9bde6319fbc8a8edfcabe49bb0e05db6df39681c)
+- Submitted revision: `77fc4cbbd4c10e33b28cff33166ec8cf7342c7b6`
+- [Exact Hugging Face commit](https://huggingface.co/Janniella/llm-assignment1-nope/commit/77fc4cbbd4c10e33b28cff33166ec8cf7342c7b6)
 - Upload receipt: [`a1-receipt.json`](a1-receipt.json)
